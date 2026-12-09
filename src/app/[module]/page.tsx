@@ -1,0 +1,25 @@
+import Link from "next/link";
+import { notFound,redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+const config:Record<string,{title:string;table:string;columns:string[]}> = {
+ banks:{title:"Banks",table:"banks",columns:["name","short_name","country","status","created_at"]},
+ tasks:{title:"Tasks",table:"tasks",columns:["title","status","priority","due_at","bank_id","owner_id"]},
+ "dn-tickets":{title:"DN Tickets",table:"dn_tickets",columns:["ticket_number","title","status","priority","bank_id","last_dn_response_at","escalation_level"]},
+ products:{title:"Products",table:"products",columns:["name","vendor","description","created_at"]},
+ servers:{title:"Servers",table:"servers",columns:["hostname","ip_address","environment","operating_system","product_version","bank_id"]},
+ licenses:{title:"Licenses",table:"licenses",columns:["license_reference","status","issued_at","expires_at","bank_id","server_id"]},
+ fixes:{title:"Fixes & Solutions",table:"fixes",columns:["title","version","environment","test_result","promoted_to_production","applied_at","bank_id"]},
+ knowledge:{title:"Knowledge Base",table:"knowledge_files",columns:["title","category","version","description","storage_path","created_at"]},
+ team:{title:"Team",table:"profiles",columns:["full_name","job_title","role","is_active","created_at"]},
+ reports:{title:"Reports",table:"activity_log",columns:["entity_type","entity_id","action","actor_id","created_at"]}
+};
+const labels:Record<string,string>={short_name:"Short name",country:"Country",status:"Status",created_at:"Created",title:"Title",priority:"Priority",due_at:"Due date",bank_id:"Bank ID",owner_id:"Owner ID",ticket_number:"Ticket number",last_dn_response_at:"Last DN response",escalation_level:"Escalation",name:"Name",vendor:"Vendor",description:"Description",hostname:"Hostname",ip_address:"IP address",environment:"Environment",operating_system:"Operating system",product_version:"Product version",license_reference:"License reference",issued_at:"Issued",expires_at:"Expires",server_id:"Server ID",version:"Version",test_result:"Test result",promoted_to_production:"In production",applied_at:"Applied",category:"Category",storage_path:"File path",full_name:"Full name",job_title:"Position",role:"Role",is_active:"Active",entity_type:"Entity",entity_id:"Entity ID",action:"Action",actor_id:"Actor"};
+function value(v:unknown){if(v===null||v===undefined||v==="")return "—";if(typeof v==="boolean")return v?"Yes":"No";if(typeof v==="object")return JSON.stringify(v);return String(v);}
+export default async function ModulePage({params}:{params:Promise<{module:string}>}){
+ const {module}=await params;const item=config[module];if(!item)notFound();
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
+ const {data:profile}=await supabase.from("profiles").select("is_active,role").eq("id",user.id).maybeSingle();if(!profile?.is_active)redirect("/profile");
+ const {data,error} = await (supabase.from(item.table as any) as any).select("*").order("created_at",{ascending:false}).limit(100);
+ return <main className="app-shell"><aside className="sidebar"><div className="brand"><div className="brand-mark">R</div><div><strong>RAYA</strong><small>BANKING SOLUTIONS</small></div></div><div className="workspace"><span className="workspace-dot"/> INTERNAL WORKSPACE</div><div className="nav-label">WORKSPACE</div><nav><Link className="nav-item" href="/">Overview</Link>{Object.entries(config).map(([key,c])=><Link key={key} className={key===module?"nav-item active":"nav-item"} href={"/"+key}>{c.title}</Link>)}</nav><div className="sidebar-bottom"><Link className="nav-item" href="/profile">My profile</Link><form action="/auth/signout" method="post"><button className="nav-item">Sign out</button></form></div></aside><section className="main-area"><header className="topbar"><div className="breadcrumb"><Link href="/">Workspace</Link> / <strong>{item.title}</strong></div><div className="top-user"><span>{profile.role}</span></div></header><div className="content"><div className="page-heading"><div><div className="eyebrow">BANKING OPERATIONS / DATA REGISTER</div><h1>{item.title}</h1><p>Showing up to 100 records from the live database. Sensitive identifiers are shown only to authenticated team members.</p></div></div><section className="panel section-panel">{error?<div className="empty">Unable to load records: {error.message}</div>:!data?.length?<div className="coming-soon"><h3>No records yet</h3><p>This register is connected to Supabase. No records have been entered.</p><span>Live database · Empty register</span></div>:<div className="table-wrap"><table><thead><tr>{item.columns.map(c=><th key={c}>{labels[c]??c}</th>)}</tr></thead><tbody>{data.map((row:any,i:number)=><tr key={row.id??i}>{item.columns.map(c=><td key={c}>{value(row[c])}</td>)}</tr>)}</tbody></table></div>}</section><footer>© 2026 RAYA Banking Solutions <span>Role: {profile.role} · Read access enforced by RLS</span></footer></div></section></main>;
+}
