@@ -10,7 +10,7 @@ export async function createClient() {
   return createServerClient<Database>(url, key, {
     cookies: {
       getAll: () => store.getAll(),
-      setAll(items) {
+      setAll(items: any[]) {
         try { items.forEach(({ name, value, options }) => store.set(name, value, options)); }
         catch { /* Server Components cannot write cookies. */ }
       },
