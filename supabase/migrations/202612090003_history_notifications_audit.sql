@@ -111,8 +111,8 @@ begin
  else
   entity := new.id;
   select array_agg(k) into changed
-  from jsonb_object_keys(to_jsonb(new)) as k
-  where to_jsonb(old)->k is distinct from to_jsonb(new)->k;
+  from jsonb_object_keys(to_jsonb(new)) as keys(key)
+  where to_jsonb(old)->key is distinct from to_jsonb(new)->key;
  end if;
  insert into public.activity_log(actor_id,entity_type,entity_id,action,details)
  values ((select auth.uid()),tg_table_name,entity,lower(tg_op),jsonb_build_object('changed_fields',coalesce(to_jsonb(changed),'[]'::jsonb)));
