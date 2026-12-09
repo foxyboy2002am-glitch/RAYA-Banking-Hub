@@ -1,0 +1,9 @@
+"use client";
+import {FormEvent,useState} from "react";
+import {useRouter} from "next/navigation";
+import {createClient} from "@/lib/supabase/client";
+export default function LoginPage(){
+ const router=useRouter();const[email,setEmail]=useState("");const[password,setPassword]=useState("");const[busy,setBusy]=useState(false);const[error,setError]=useState("");
+ async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError("");try{const supabase=createClient();const{error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;router.replace("/");router.refresh();}catch(err){setError(err instanceof Error?err.message:"Unable to sign in.");}finally{setBusy(false);}}
+ return <main className="login-shell"><section className="login-card"><div className="login-brand"><div className="brand-mark">R</div><div><strong>RAYA</strong><small>BANKING SOLUTIONS</small></div></div><span className="login-kicker">INTERNAL WORKSPACE</span><h1>Welcome back</h1><p>Sign in with your Raya team account to continue.</p><form onSubmit={submit}><label>Email address</label><input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@raya.com"/><label>Password</label><input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/>{error&&<div className="login-error">{error}</div>}<button disabled={busy}>{busy?"Signing in…":"Sign in securely"}</button></form><small className="login-foot">Authorized Raya personnel only · Access is monitored</small></section></main>;
+}
